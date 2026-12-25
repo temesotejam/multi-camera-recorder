@@ -128,7 +128,7 @@ public partial class MainWindow : System.Windows.Window
   var statusPill = new Border
   {
    Background = new SolidColorBrush(Color.FromRgb(32, 60, 75)),
-   CornerRadius = new CornerRadius(9), Padding = new Thickness(10, 5),
+   CornerRadius = new CornerRadius(9), Padding = new Thickness(10, 5, 10, 5),
    Child = session.Status, VerticalAlignment = VerticalAlignment.Center
   };
   Grid.SetColumn(statusPill, 1);
