@@ -33,6 +33,8 @@
    <Setter Property="BorderThickness" Value="1.5"/>
    <Setter Property="FontSize" Value="13"/>
    <Setter Property="FontWeight" Value="SemiBold"/>
+   <Setter Property="HorizontalContentAlignment" Value="Left"/>
+   <Setter Property="VerticalContentAlignment" Value="Center"/>
    <Setter Property="ItemContainerStyle">
     <Setter.Value>
      <Style TargetType="ComboBoxItem">
@@ -63,6 +65,73 @@
        </Setter.Value>
       </Setter>
      </Style>
+    </Setter.Value>
+   </Setter>
+   <Setter Property="Template">
+    <Setter.Value>
+     <ControlTemplate TargetType="ComboBox">
+      <Grid>
+       <ToggleButton x:Name="DropDownToggle" Focusable="False"
+                     IsChecked="{Binding IsDropDownOpen, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}"
+                     ClickMode="Press" Background="#101D30" BorderBrush="#49617F"
+                     BorderThickness="1.5">
+        <ToggleButton.Template>
+         <ControlTemplate TargetType="ToggleButton">
+          <Border x:Name="toggleBorder" Background="{TemplateBinding Background}"
+                  BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}"
+                  CornerRadius="10">
+           <Grid>
+            <ContentPresenter Margin="10,0,34,0" VerticalAlignment="Center"
+                              HorizontalAlignment="Left" RecognizesAccessKey="True"/>
+            <Path Data="M 0 0 L 4 4 L 8 0" Stroke="#B8C9DE" StrokeThickness="1.8"
+                  HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,14,0"/>
+           </Grid>
+          </Border>
+          <ControlTemplate.Triggers>
+           <Trigger Property="IsMouseOver" Value="True">
+            <Setter TargetName="toggleBorder" Property="Background" Value="#1A2D45"/>
+            <Setter TargetName="toggleBorder" Property="BorderBrush" Value="#6C8DB5"/>
+           </Trigger>
+           <Trigger Property="IsPressed" Value="True">
+            <Setter TargetName="toggleBorder" Property="Background" Value="#223B59"/>
+           </Trigger>
+          </ControlTemplate.Triggers>
+         </ControlTemplate>
+        </ToggleButton.Template>
+       </ToggleButton>
+       <ContentPresenter x:Name="SelectionPresenter" IsHitTestVisible="False"
+                         Content="{TemplateBinding SelectionBoxItem}"
+                         ContentTemplate="{TemplateBinding SelectionBoxItemTemplate}"
+                         ContentStringFormat="{TemplateBinding SelectionBoxItemStringFormat}"
+                         Margin="12,0,38,0" VerticalAlignment="Center"
+                         HorizontalAlignment="Left" TextElement.Foreground="#F4F7FC"/>
+       <Popup x:Name="PART_Popup" Placement="Bottom" AllowsTransparency="True"
+              Focusable="False" IsOpen="{TemplateBinding IsDropDownOpen}"
+              PopupAnimation="Fade">
+        <Border Background="#17263B" BorderBrush="#49617F" BorderThickness="1"
+                CornerRadius="9" Margin="0,5,0,0" MinWidth="{Binding ActualWidth, RelativeSource={RelativeSource TemplatedParent}}"
+                MaxHeight="{TemplateBinding MaxDropDownHeight}">
+         <ScrollViewer CanContentScroll="True" SnapsToDevicePixels="True">
+          <ItemsPresenter KeyboardNavigation.DirectionalNavigation="Contained"/>
+         </ScrollViewer>
+        </Border>
+       </Popup>
+      </Grid>
+      <ControlTemplate.Triggers>
+       <Trigger Property="IsEnabled" Value="False">
+        <Setter Property="Opacity" Value="0.45"/>
+       </Trigger>
+       <Trigger Property="HasItems" Value="False">
+        <Setter TargetName="PART_Popup" Property="MinHeight" Value="0"/>
+       </Trigger>
+       <Trigger Property="IsKeyboardFocusWithin" Value="True">
+        <Setter TargetName="DropDownToggle" Property="BorderBrush" Value="#77A9D8"/>
+       </Trigger>
+      </ControlTemplate.Triggers>
+     </ControlTemplate>
+    </Setter.Value>
+   </Setter>
+  </Style>
     </Setter.Value>
    </Setter>
   </Style>
