@@ -25,9 +25,46 @@
    </ControlTemplate></Setter.Value></Setter>
   </Style>
   <Style TargetType="ComboBox">
-   <Setter Property="Height" Value="38"/><Setter Property="Padding" Value="10,5"/>
-   <Setter Property="Background" Value="#0E1828"/><Setter Property="Foreground" Value="#EAF1FA"/>
-   <Setter Property="BorderBrush" Value="#344762"/><Setter Property="BorderThickness" Value="1"/>
+   <Setter Property="Height" Value="40"/>
+   <Setter Property="Padding" Value="11,6"/>
+   <Setter Property="Background" Value="#101D30"/>
+   <Setter Property="Foreground" Value="#F4F7FC"/>
+   <Setter Property="BorderBrush" Value="#49617F"/>
+   <Setter Property="BorderThickness" Value="1.5"/>
+   <Setter Property="FontSize" Value="13"/>
+   <Setter Property="FontWeight" Value="SemiBold"/>
+   <Setter Property="ItemContainerStyle">
+    <Setter.Value>
+     <Style TargetType="ComboBoxItem">
+      <Setter Property="Foreground" Value="#F4F7FC"/>
+      <Setter Property="Background" Value="#17263B"/>
+      <Setter Property="Padding" Value="12,9"/>
+      <Setter Property="MinHeight" Value="36"/>
+      <Setter Property="Template">
+       <Setter.Value>
+        <ControlTemplate TargetType="ComboBoxItem">
+         <Border x:Name="itemBorder" Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}">
+          <ContentPresenter VerticalAlignment="Center"/>
+         </Border>
+         <ControlTemplate.Triggers>
+          <Trigger Property="IsHighlighted" Value="True">
+           <Setter TargetName="itemBorder" Property="Background" Value="#294566"/>
+           <Setter Property="Foreground" Value="#FFFFFF"/>
+          </Trigger>
+          <Trigger Property="IsSelected" Value="True">
+           <Setter TargetName="itemBorder" Property="Background" Value="#244A66"/>
+           <Setter Property="Foreground" Value="#FFFFFF"/>
+          </Trigger>
+          <Trigger Property="IsEnabled" Value="False">
+           <Setter Property="Foreground" Value="#718096"/>
+          </Trigger>
+         </ControlTemplate.Triggers>
+        </ControlTemplate>
+       </Setter.Value>
+      </Setter>
+     </Style>
+    </Setter.Value>
+   </Setter>
   </Style>
  </Window.Resources>
  <Grid Margin="26">
@@ -68,7 +105,7 @@
       <Border Grid.Column="1" Background="#203C4B" CornerRadius="9" Padding="10,5"><TextBlock x:Name="Camera1Status" Text="未接続" Foreground="#8FE0DF" FontSize="11" FontWeight="SemiBold"/></Border>
      </Grid>
      <Border Grid.Row="1" Background="#080E18" CornerRadius="13" ClipToBounds="True" BorderBrush="#263750" BorderThickness="1">
-      <Grid><Image x:Name="Camera1Image" Stretch="Uniform"/><TextBlock Text="CAM 01" Foreground="#30415A" FontSize="18" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"/></Grid>
+      <Image x:Name="Camera1Image" Stretch="Uniform"/>
      </Border>
      <ComboBox x:Name="Camera1Combo" Grid.Row="2" Margin="0,13,0,0" SelectionChanged="CameraCombo_SelectionChanged"/>
     </Grid>
@@ -80,7 +117,7 @@
       <Border Grid.Column="1" Background="#273653" CornerRadius="9" Padding="10,5"><TextBlock x:Name="Camera2Status" Text="未接続" Foreground="#B6C7FF" FontSize="11" FontWeight="SemiBold"/></Border>
      </Grid>
      <Border Grid.Row="1" Background="#080E18" CornerRadius="13" ClipToBounds="True" BorderBrush="#263750" BorderThickness="1">
-      <Grid><Image x:Name="Camera2Image" Stretch="Uniform"/><TextBlock Text="CAM 02" Foreground="#30415A" FontSize="18" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"/></Grid>
+      <Image x:Name="Camera2Image" Stretch="Uniform"/>
      </Border>
      <ComboBox x:Name="Camera2Combo" Grid.Row="2" Margin="0,13,0,0" SelectionChanged="CameraCombo_SelectionChanged"/>
     </Grid>
