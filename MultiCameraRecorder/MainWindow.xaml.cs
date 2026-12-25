@@ -8,7 +8,7 @@ using System.Windows.Controls;
 
 namespace MultiCameraRecorder;
 
-public partial class MainWindow : Window
+public partial class MainWindow : System.Windows.Window
 {
  private readonly ObservableCollection<CameraChoice> _choices = new();
  private CameraWorker? _worker1, _worker2;
