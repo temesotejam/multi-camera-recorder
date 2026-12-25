@@ -167,7 +167,7 @@ public partial class MainWindow : System.Windows.Window
     ? _currentSessionDirectory
     : Path.GetFullPath(FolderTextBox.Text.Trim());
    Directory.CreateDirectory(target);
-   Process.Start(new ProcessStartInfo("explorer.exe", $"\\"{target}\\"") { UseShellExecute = true });
+   Process.Start("explorer.exe", "\"" + target + "\"");
   }
   catch (Exception ex)
   {
