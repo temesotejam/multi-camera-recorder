@@ -1,28 +1,25 @@
 using Microsoft.Win32;
 using OpenCvSharp;
-using System.Collections.ObjectModel;
 using System.Diagnostics;
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Media;
 using System.Windows.Threading;
 
 namespace MultiCameraRecorder;
 
 public partial class MainWindow : System.Windows.Window
 {
- private readonly ObservableCollection<CameraChoice> _choices = new();
+ private readonly List<CameraSession> _sessions = new();
  private readonly DispatcherTimer _recordTimer = new() { Interval = TimeSpan.FromSeconds(1) };
  private readonly Stopwatch _recordClock = new();
- private CameraWorker? _worker1, _worker2;
  private bool _loading, _recording;
  private string? _currentSessionDirectory;
 
  public MainWindow()
  {
   InitializeComponent();
-  Camera1Combo.ItemsSource = _choices;
-  Camera2Combo.ItemsSource = _choices;
   FolderTextBox.Text = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyVideos), "MultiCameraRecorder");
   _recordTimer.Tick += (_, _) => RecordingElapsed.Text = _recordClock.Elapsed.ToString(@"hh\:mm\:ss");
   Loaded += (_, _) => _ = ScanCamerasAsync();
@@ -33,75 +30,143 @@ public partial class MainWindow : System.Windows.Window
 
  private async Task ScanCamerasAsync()
  {
-  if (_recording) return;
+  if (_recording || _loading) return;
   _loading = true;
   ScanButton.IsEnabled = false;
   GlobalStatus.Text = "カメラを検索しています...";
   StopWorkers();
-  _choices.Clear();
+  CameraPanels.Children.Clear();
 
+  // Enumerate a broad DirectShow index range. The number of cameras is not limited to two.
   var found = await Task.Run(() =>
   {
    var list = new List<CameraChoice>();
-   for (int i = 0; i < 10; i++)
+   int consecutiveMisses = 0;
+   for (int i = 0; i < 32; i++)
    {
+    bool detected = false;
     try
     {
      using var cap = new VideoCapture(i, VideoCaptureAPIs.DSHOW);
-     if (!cap.IsOpened()) continue;
-     using var frame = new Mat();
-     if (cap.Read(frame) && !frame.Empty())
-      list.Add(new CameraChoice(i, $"Camera {i} ({frame.Width}×{frame.Height})"));
+     if (cap.IsOpened())
+     {
+      using var frame = new Mat();
+      if (cap.Read(frame) && !frame.Empty())
+      {
+       list.Add(new CameraChoice(i, $"Camera {i} ({frame.Width}×{frame.Height})"));
+       detected = true;
+      }
+     }
     }
     catch { }
+    consecutiveMisses = detected ? 0 : consecutiveMisses + 1;
+    if (i >= 7 && consecutiveMisses >= 6) break;
    }
    return list;
   });
 
-  foreach (var item in found) _choices.Add(item);
-  Camera1Combo.SelectedIndex = found.Count > 0 ? 0 : -1;
-  Camera2Combo.SelectedIndex = found.Count > 1 ? 1 : -1;
+  foreach (var choice in found)
+  {
+   var session = CreateSession(choice);
+   _sessions.Add(session);
+   CameraPanels.Children.Add(CreateCameraCard(session));
+   session.Worker.Start();
+  }
+
   _loading = false;
   ScanButton.IsEnabled = true;
-  GlobalStatus.Text = found.Count == 0
-   ? "カメラが見つかりません。Windowsのカメラ権限を確認してください。"
-   : $"{found.Count} 台のカメラを検出しました。使用するカメラを選択してください。";
-  RefreshWorkers();
+  RecordButton.IsEnabled = _sessions.Count > 0;
+  GlobalStatus.Text = _sessions.Count == 0
+   ? "カメラが見つかりません。接続とWindowsのカメラ権限を確認してください。"
+   : $"{_sessions.Count} 台のカメラを検出しました。検出したカメラを一括録画できます。";
  }
 
- private void CameraCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)
+ private CameraSession CreateSession(CameraChoice choice)
  {
-  if (!_loading && !_recording && IsLoaded) RefreshWorkers();
- }
-
- private void RefreshWorkers()
- {
-  StopWorkers();
-  var first = Camera1Combo.SelectedItem as CameraChoice;
-  var second = Camera2Combo.SelectedItem as CameraChoice;
-  if (first != null) { _worker1 = CreateWorker(first, Camera1Image, Camera1Status); _worker1.Start(); }
-  if (second != null && second.Index != first?.Index) { _worker2 = CreateWorker(second, Camera2Image, Camera2Status); _worker2.Start(); }
-  else if (second != null) Camera2Status.Text = "同じカメラです";
- }
-
- private CameraWorker CreateWorker(CameraChoice choice, Image image, TextBlock status)
- {
+  var image = new Image { Stretch = Stretch.Uniform };
+  var status = new TextBlock
+  {
+   Text = "接続待ち",
+   Foreground = new SolidColorBrush(Color.FromRgb(143, 224, 223)),
+   FontSize = 11,
+   FontWeight = FontWeights.SemiBold,
+   VerticalAlignment = VerticalAlignment.Center
+  };
   var worker = new CameraWorker(choice.Index, choice.Name);
   worker.FrameReady += bitmap => Dispatcher.BeginInvoke(() => image.Source = bitmap);
   worker.StatusChanged += message => Dispatcher.BeginInvoke(() =>
   {
-   status.Text = message.StartsWith("録画中", StringComparison.Ordinal) ? "● REC" :
-                 message.StartsWith("接続中", StringComparison.Ordinal) || message == "プレビュー中" ? "● LIVE" : message;
+   if (_recording && message.StartsWith("録画中", StringComparison.Ordinal))
+    status.Text = "● REC";
+   else if (message.StartsWith("接続中", StringComparison.Ordinal) || message == "プレビュー中")
+    status.Text = _recording ? "● REC待機" : "● LIVE";
+   else
+    status.Text = message;
   });
-  return worker;
+  return new CameraSession(choice, worker, image, status);
+ }
+
+ private Border CreateCameraCard(CameraSession session)
+ {
+  var header = new Grid { Margin = new Thickness(2, 0, 2, 10) };
+  header.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+  header.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+  var titleStack = new StackPanel();
+  titleStack.Children.Add(new TextBlock
+  {
+   Text = $"CAMERA {session.Choice.Index + 1:00}",
+   FontSize = 10, FontWeight = FontWeights.Bold,
+   Foreground = new SolidColorBrush(Color.FromRgb(98, 201, 208))
+  });
+  titleStack.Children.Add(new TextBlock
+  {
+   Text = session.Choice.Name, FontSize = 14, FontWeight = FontWeights.SemiBold,
+   Foreground = Brushes.White, Margin = new Thickness(0, 3, 8, 0),
+   TextTrimming = TextTrimming.CharacterEllipsis
+  });
+  header.Children.Add(titleStack);
+  var statusPill = new Border
+  {
+   Background = new SolidColorBrush(Color.FromRgb(32, 60, 75)),
+   CornerRadius = new CornerRadius(9), Padding = new Thickness(10, 5),
+   Child = session.Status, VerticalAlignment = VerticalAlignment.Center
+  };
+  Grid.SetColumn(statusPill, 1);
+  header.Children.Add(statusPill);
+
+  var preview = new Border
+  {
+   Height = 220,
+   Background = new SolidColorBrush(Color.FromRgb(8, 14, 24)),
+   CornerRadius = new CornerRadius(12),
+   ClipToBounds = true,
+   BorderBrush = new SolidColorBrush(Color.FromRgb(38, 55, 80)),
+   BorderThickness = new Thickness(1),
+   Child = session.Preview
+  };
+
+  var content = new StackPanel();
+  content.Children.Add(header);
+  content.Children.Add(preview);
+  return new Border
+  {
+   Width = 480,
+   Margin = new Thickness(7),
+   Padding = new Thickness(12),
+   Background = new SolidColorBrush(Color.FromRgb(20, 31, 49)),
+   BorderBrush = new SolidColorBrush(Color.FromRgb(38, 55, 80)),
+   BorderThickness = new Thickness(1),
+   CornerRadius = new CornerRadius(16),
+   Child = content
+  };
  }
 
  private void RecordButton_Click(object sender, RoutedEventArgs e)
  {
   if (_recording) return;
-  if (_worker1 == null && _worker2 == null)
+  if (_sessions.Count == 0)
   {
-   GlobalStatus.Text = "録画するカメラを選択してください。";
+   GlobalStatus.Text = "録画できるカメラがありません。先にカメラを検索してください。";
    return;
   }
 
@@ -110,21 +175,26 @@ public partial class MainWindow : System.Windows.Window
    var root = Path.GetFullPath(FolderTextBox.Text.Trim());
    _currentSessionDirectory = Path.Combine(root, DateTime.Now.ToString("yyyyMMdd_HHmmss"));
    Directory.CreateDirectory(_currentSessionDirectory);
-   if (_worker1 != null) _worker1.BeginRecording(Path.Combine(_currentSessionDirectory, "camera_01.mp4"));
-   if (_worker2 != null) _worker2.BeginRecording(Path.Combine(_currentSessionDirectory, "camera_02.mp4"));
+
+   int queued = 0;
+   foreach (var session in _sessions)
+   {
+    var file = Path.Combine(_currentSessionDirectory, $"camera_{session.Choice.Index + 1:00}.mp4");
+    session.Worker.BeginRecording(file);
+    queued++;
+   }
 
    _recording = true;
    _recordClock.Restart();
    RecordingElapsed.Text = "00:00:00";
-   RecordingFolderLabel.Text = _currentSessionDirectory;
+   RecordingFolderLabel.Text = $"{queued} 台を録画中 · {_currentSessionDirectory}";
    RecordingBanner.Visibility = Visibility.Visible;
    _recordTimer.Start();
    RecordButton.IsEnabled = false;
    StopButton.IsEnabled = true;
    ScanButton.IsEnabled = false;
-   Camera1Status.Text = _worker1 != null ? "● REC" : "未選択";
-   Camera2Status.Text = _worker2 != null ? "● REC" : "未選択";
-   GlobalStatus.Text = "録画中です。終了するまでカメラを切断しないでください。";
+   foreach (var session in _sessions) session.Status.Text = "● REC";
+   GlobalStatus.Text = $"{queued} 台のカメラに録画開始を指示しました。";
   }
   catch (Exception ex)
   {
@@ -138,18 +208,19 @@ public partial class MainWindow : System.Windows.Window
  private void StopRecording()
  {
   if (!_recording) return;
-  _worker1?.EndRecording();
-  _worker2?.EndRecording();
+  foreach (var session in _sessions)
+  {
+   session.Worker.EndRecording();
+   session.Status.Text = "● LIVE";
+  }
   _recordTimer.Stop();
   _recordClock.Stop();
   _recording = false;
   RecordingBanner.Visibility = Visibility.Collapsed;
-  RecordButton.IsEnabled = true;
+  RecordButton.IsEnabled = _sessions.Count > 0;
   StopButton.IsEnabled = false;
   ScanButton.IsEnabled = true;
-  if (_worker1 != null) Camera1Status.Text = "● LIVE";
-  if (_worker2 != null) Camera2Status.Text = "● LIVE";
-  GlobalStatus.Text = "録画を終了しました。保存先: " + _currentSessionDirectory;
+  GlobalStatus.Text = $"{_sessions.Count} 台の録画を停止しました。保存先: {_currentSessionDirectory}";
   OpenFolderButton.IsEnabled = true;
  }
 
@@ -169,22 +240,15 @@ public partial class MainWindow : System.Windows.Window
    Directory.CreateDirectory(target);
    Process.Start("explorer.exe", "\"" + target + "\"");
   }
-  catch (Exception ex)
-  {
-   GlobalStatus.Text = "フォルダを開けません: " + ex.Message;
-  }
+  catch (Exception ex) { GlobalStatus.Text = "フォルダを開けません: " + ex.Message; }
  }
 
  private void StopWorkers()
  {
-  _worker1?.Dispose(); _worker2?.Dispose();
-  _worker1 = null; _worker2 = null;
-  Camera1Image.Source = null; Camera2Image.Source = null;
-  Camera1Status.Text = "未接続"; Camera2Status.Text = "未接続";
+  foreach (var session in _sessions) session.Worker.Dispose();
+  _sessions.Clear();
  }
-}
 
-public sealed record CameraChoice(int Index, string Name)
-{
- public override string ToString() => Name;
+ private sealed record CameraSession(CameraChoice Choice, CameraWorker Worker, Image Preview, TextBlock Status);
+ private sealed record CameraChoice(int Index, string Name);
 }
