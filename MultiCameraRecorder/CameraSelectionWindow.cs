@@ -51,16 +51,23 @@ public sealed class CameraSelectionWindow : Window
     FontSize = 14,
     Padding = new Thickness(10, 10, 10, 10),
     Margin = new Thickness(0, 3, 0, 3),
-    Background = new SolidColorBrush(Color.FromRgb(23, 38, 59))
+    Background = new SolidColorBrush(Color.FromRgb(23, 38, 59)),
+    Template = CreateCheckBoxTemplate()
    };
    _checks.Add(check);
-   list.Children.Add(new Border
+   var row = new Border
    {
     Background = new SolidColorBrush(Color.FromRgb(23, 38, 59)),
-    CornerRadius = new CornerRadius(9),
-    Margin = new Thickness(0, 3, 0, 3),
+    BorderBrush = new SolidColorBrush(Color.FromRgb(55, 75, 101)),
+    BorderThickness = new Thickness(1),
+    CornerRadius = new CornerRadius(10),
+    Margin = new Thickness(0, 4, 0, 4),
     Child = check
-   });
+   };
+   check.Checked += (_, _) => { row.Background = new SolidColorBrush(Color.FromRgb(24, 57, 72)); row.BorderBrush = new SolidColorBrush(Color.FromRgb(54, 190, 190)); };
+   check.Unchecked += (_, _) => { row.Background = new SolidColorBrush(Color.FromRgb(23, 38, 59)); row.BorderBrush = new SolidColorBrush(Color.FromRgb(55, 75, 101)); };
+   if (check.IsChecked == true) { row.Background = new SolidColorBrush(Color.FromRgb(24, 57, 72)); row.BorderBrush = new SolidColorBrush(Color.FromRgb(54, 190, 190)); }
+   list.Children.Add(row);
   }
 
   var scroll = new ScrollViewer { Content = list, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
@@ -93,6 +100,46 @@ public sealed class CameraSelectionWindow : Window
   Grid.SetRow(footer, 3);
   root.Children.Add(footer);
   Content = root;
+ }
+
+ private static ControlTemplate CreateCheckBoxTemplate()
+ {
+  var template = new ControlTemplate(typeof(CheckBox));
+  var row = new FrameworkElementFactory(typeof(DockPanel));
+  row.SetValue(DockPanel.LastChildFillProperty, true);
+  var indicator = new FrameworkElementFactory(typeof(Border), "CheckIndicator");
+  indicator.SetValue(FrameworkElement.WidthProperty, 25.0);
+  indicator.SetValue(FrameworkElement.HeightProperty, 25.0);
+  indicator.SetValue(FrameworkElement.MarginProperty, new Thickness(0, 0, 13, 0));
+  indicator.SetValue(Border.CornerRadiusProperty, new CornerRadius(6));
+  indicator.SetValue(Border.BackgroundProperty, new SolidColorBrush(Color.FromRgb(10, 20, 34)));
+  indicator.SetValue(Border.BorderBrushProperty, new SolidColorBrush(Color.FromRgb(133, 154, 180)));
+  indicator.SetValue(Border.BorderThicknessProperty, new Thickness(2));
+  indicator.SetValue(FrameworkElement.VerticalAlignmentProperty, VerticalAlignment.Center);
+  var mark = new FrameworkElementFactory(typeof(TextBlock), "CheckMark");
+  mark.SetValue(TextBlock.TextProperty, "✓");
+  mark.SetValue(TextBlock.FontSizeProperty, 18.0);
+  mark.SetValue(TextBlock.FontWeightProperty, FontWeights.Bold);
+  mark.SetValue(TextBlock.ForegroundProperty, Brushes.White);
+  mark.SetValue(FrameworkElement.HorizontalAlignmentProperty, HorizontalAlignment.Center);
+  mark.SetValue(FrameworkElement.VerticalAlignmentProperty, VerticalAlignment.Center);
+  mark.SetValue(UIElement.VisibilityProperty, Visibility.Collapsed);
+  indicator.AppendChild(mark);
+  row.AppendChild(indicator);
+  var content = new FrameworkElementFactory(typeof(ContentPresenter));
+  content.SetValue(FrameworkElement.VerticalAlignmentProperty, VerticalAlignment.Center);
+  content.SetValue(FrameworkElement.MarginProperty, new Thickness(0, 0, 4, 0));
+  row.AppendChild(content);
+  template.VisualTree = row;
+  var selected = new Trigger { Property = CheckBox.IsCheckedProperty, Value = true };
+  selected.Setters.Add(new Setter(Border.BackgroundProperty, new SolidColorBrush(Color.FromRgb(27, 151, 158)), "CheckIndicator"));
+  selected.Setters.Add(new Setter(Border.BorderBrushProperty, new SolidColorBrush(Color.FromRgb(111, 239, 225)), "CheckIndicator"));
+  selected.Setters.Add(new Setter(UIElement.VisibilityProperty, Visibility.Visible, "CheckMark"));
+  template.Triggers.Add(selected);
+  var hover = new Trigger { Property = UIElement.IsMouseOverProperty, Value = true };
+  hover.Setters.Add(new Setter(Border.BorderBrushProperty, new SolidColorBrush(Color.FromRgb(111, 169, 220)), "CheckIndicator"));
+  template.Triggers.Add(hover);
+  return template;
  }
 
  private static Button MakeButton(string text) => new()
