@@ -37,11 +37,10 @@ public partial class MainWindow : System.Windows.Window
   StopWorkers();
   CameraPanels.Children.Clear();
 
-  // Enumerate a broad DirectShow index range. The number of cameras is not limited to two.
   var found = await Task.Run(() =>
   {
    var list = new List<CameraChoice>();
-   int consecutiveMisses = 0;
+   int misses = 0;
    for (int i = 0; i < 32; i++)
    {
     bool detected = false;
@@ -59,13 +58,31 @@ public partial class MainWindow : System.Windows.Window
      }
     }
     catch { }
-    consecutiveMisses = detected ? 0 : consecutiveMisses + 1;
-    if (i >= 7 && consecutiveMisses >= 6) break;
+    misses = detected ? 0 : misses + 1;
+    if (i >= 7 && misses >= 6) break;
    }
    return list;
   });
 
-  foreach (var choice in found)
+  _loading = false;
+  ScanButton.IsEnabled = true;
+  if (found.Count == 0)
+  {
+   GlobalStatus.Text = "カメラが見つかりません。接続とWindowsのカメラ権限を確認してください。";
+   RecordButton.IsEnabled = false;
+   return;
+  }
+
+  var selector = new CameraSelectionWindow(found.Select(x => (x.Index, x.Name)).ToList()) { Owner = this };
+  if (selector.ShowDialog() != true)
+  {
+   GlobalStatus.Text = "カメラ選択がキャンセルされました。";
+   RecordButton.IsEnabled = false;
+   return;
+  }
+
+  var selected = found.Where(x => selector.SelectedIndices.Contains(x.Index)).ToList();
+  foreach (var choice in selected)
   {
    var session = CreateSession(choice);
    _sessions.Add(session);
@@ -73,12 +90,8 @@ public partial class MainWindow : System.Windows.Window
    session.Worker.Start();
   }
 
-  _loading = false;
-  ScanButton.IsEnabled = true;
   RecordButton.IsEnabled = _sessions.Count > 0;
-  GlobalStatus.Text = _sessions.Count == 0
-   ? "カメラが見つかりません。接続とWindowsのカメラ権限を確認してください。"
-   : $"{_sessions.Count} 台のカメラを検出しました。検出したカメラを一括録画できます。";
+  GlobalStatus.Text = $"{_sessions.Count} 台を選択中です。録画開始ボタンで一括録画できます。";
  }
 
  private CameraSession CreateSession(CameraChoice choice)
