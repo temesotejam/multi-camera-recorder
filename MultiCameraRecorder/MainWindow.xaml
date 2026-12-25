@@ -1,7 +1,7 @@
 <Window x:Class="MultiCameraRecorder.MainWindow"
  xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
- Title="Multi Camera Recorder" Height="860" Width="1320" MinHeight="700" MinWidth="1020"
+ Title="Multi Camera Recorder" Height="720" Width="1120" MinHeight="500" MinWidth="760"
  Icon="Assets/app.ico" Background="#0B1220" Foreground="#EDF3FC"
  WindowStartupLocation="CenterScreen">
  <Window.Resources>
@@ -133,7 +133,7 @@
    </Setter>
   </Style>
  </Window.Resources>
- <Grid Margin="26">
+ <Grid Margin="18">
   <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
   <DockPanel Grid.Row="0" Margin="0,0,0,20">
    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
@@ -164,7 +164,7 @@
 
   <Grid Grid.Row="2">
    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-   <Border Grid.Column="0" Background="{StaticResource Panel}" CornerRadius="18" Padding="15" Margin="0,0,9,0" BorderBrush="#263750" BorderThickness="1">
+   <Border Grid.Column="0" Background="{StaticResource Panel}" CornerRadius="16" Padding="11" Margin="0,0,9,0" BorderBrush="#263750" BorderThickness="1">
     <Grid><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
      <Grid Margin="2,0,2,13"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
       <StackPanel><TextBlock Text="CAMERA 01" FontSize="10" FontWeight="Bold" Foreground="#62C9D0"/><TextBlock Text="メインビュー" FontSize="17" FontWeight="SemiBold" Margin="0,3,0,0"/></StackPanel>
