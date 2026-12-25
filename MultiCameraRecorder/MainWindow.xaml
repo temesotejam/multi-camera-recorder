@@ -1,0 +1,44 @@
+<Window x:Class="MultiCameraRecorder.MainWindow"
+ xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ Title="Multi Camera Recorder" Height="800" Width="1200" MinHeight="620" MinWidth="900"
+ Background="#151922" Foreground="#F3F4F6" WindowStartupLocation="CenterScreen">
+ <Grid Margin="18">
+  <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+  <DockPanel Grid.Row="0" Margin="0,0,0,14">
+   <StackPanel><TextBlock Text="Multi Camera Recorder" FontSize="26" FontWeight="Bold"/><TextBlock Text="Windows camera capture · Independent MP4 recording" Foreground="#9CA3AF" Margin="0,4,0,0"/></StackPanel>
+   <Button x:Name="ScanButton" Content="カメラ再検索" DockPanel.Dock="Right" Click="ScanButton_Click" VerticalAlignment="Center"/>
+  </DockPanel>
+  <Grid Grid.Row="1">
+   <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+   <Border Grid.Column="0" Background="#202735" CornerRadius="10" Margin="0,0,7,0" Padding="12">
+    <Grid><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+     <ComboBox x:Name="Camera1Combo" Height="34" Margin="0,0,0,10" SelectionChanged="CameraCombo_SelectionChanged"/>
+     <Border Grid.Row="1" Background="#090C11" CornerRadius="6"><Image x:Name="Camera1Image" Stretch="Uniform"/></Border>
+     <TextBlock x:Name="Camera1Status" Grid.Row="2" Text="未接続" Foreground="#AAB3C2" Margin="2,9,0,0"/>
+    </Grid>
+   </Border>
+   <Border Grid.Column="1" Background="#202735" CornerRadius="10" Margin="7,0,0,0" Padding="12">
+    <Grid><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+     <ComboBox x:Name="Camera2Combo" Height="34" Margin="0,0,0,10" SelectionChanged="CameraCombo_SelectionChanged"/>
+     <Border Grid.Row="1" Background="#090C11" CornerRadius="6"><Image x:Name="Camera2Image" Stretch="Uniform"/></Border>
+     <TextBlock x:Name="Camera2Status" Grid.Row="2" Text="未接続" Foreground="#AAB3C2" Margin="2,9,0,0"/>
+    </Grid>
+   </Border>
+  </Grid>
+  <Border Grid.Row="2" Background="#202735" CornerRadius="10" Padding="12" Margin="0,14,0,10">
+   <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+    <TextBlock Text="保存先" VerticalAlignment="Center" Margin="0,0,12,0"/>
+    <TextBox x:Name="FolderTextBox" Grid.Column="1" Height="34" VerticalContentAlignment="Center" Text="Recordings" Background="#111722" Foreground="#F3F4F6" BorderBrush="#465164" Padding="8,4"/>
+    <Button Grid.Column="2" Content="参照..." Click="BrowseButton_Click"/>
+   </Grid>
+  </Border>
+  <DockPanel Grid.Row="3">
+   <TextBlock x:Name="GlobalStatus" Text="カメラを検索してください" Foreground="#AAB3C2" VerticalAlignment="Center" Margin="4,0,0,0"/>
+   <StackPanel Orientation="Horizontal" DockPanel.Dock="Right">
+    <Button x:Name="RecordButton" Content="● 録画開始" Background="#B42332" Foreground="White" Click="RecordButton_Click"/>
+    <Button x:Name="StopButton" Content="■ 録画終了" IsEnabled="False" Click="StopButton_Click"/>
+   </StackPanel>
+  </DockPanel>
+ </Grid>
+</Window>
