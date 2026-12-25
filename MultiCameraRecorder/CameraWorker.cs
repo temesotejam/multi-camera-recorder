@@ -1,6 +1,7 @@
 using OpenCvSharp;
-using OpenCvSharp.WpfExtensions;
 using System.Diagnostics;
+using System.IO;
+using System.Windows.Media.Imaging;
 using System.Windows.Media.Imaging;
 
 namespace MultiCameraRecorder;
@@ -63,7 +64,15 @@ public sealed class CameraWorker : IDisposable
     if (previewClock.ElapsedMilliseconds - lastPreviewMs >= 66)
     {
      lastPreviewMs = previewClock.ElapsedMilliseconds;
-     try { var bitmap = BitmapSourceConverter.ToBitmapSource(frame); bitmap.Freeze(); FrameReady?.Invoke(bitmap); } catch { }
+     try { var bytes = frame.ToBytes(".bmp");
+      using var stream = new MemoryStream(bytes);
+      var bitmap = new BitmapImage();
+      bitmap.BeginInit();
+      bitmap.CacheOption = BitmapCacheOption.OnLoad;
+      bitmap.StreamSource = stream;
+      bitmap.EndInit();
+      bitmap.Freeze();
+      FrameReady?.Invoke(bitmap); } catch { }
     }
    }
    ReleaseWriter();
